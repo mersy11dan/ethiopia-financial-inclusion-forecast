@@ -2,8 +2,8 @@
 Ethiopia Financial Inclusion Forecasting — Streamlit Dashboard
 
 Overview, Historical Trends, Forecasts, and Scenario Analysis pages with cached
-data loading, sidebar navigation, KPI/summary cards, and interactive Plotly charts.
-About remains a placeholder.
+data loading, sidebar navigation, KPI/summary cards, interactive Plotly charts,
+and CSV download exports. About remains a placeholder.
 """
 
 from __future__ import annotations
@@ -1022,6 +1022,191 @@ def _metric_growth_delta(growth_pct: float | None, prev_year: int | None) -> str
 
 
 # ===========================================================================
+# Download / export helpers
+# ===========================================================================
+def _clean_column_name(name: object) -> str:
+    """Normalise a column label for CSV export (readable, file-safe)."""
+    text = str(name).strip()
+    text = text.replace("%", "pct").replace("→", "to").replace("–", "-").replace("—", "-")
+    text = text.replace("/", "_").replace("(", "").replace(")", "")
+    text = "_".join(text.split())
+    while "__" in text:
+        text = text.replace("__", "_")
+    return text.strip("_")
+
+
+def _format_export_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """Return a copy with clean column names and rounded numeric values."""
+    out = df.copy()
+    out.columns = [_clean_column_name(c) for c in out.columns]
+    for col in out.columns:
+        if pd.api.types.is_float_dtype(out[col]):
+            out[col] = out[col].round(4)
+    # Replace NaN with empty for cleaner CSV
+    out = out.where(pd.notnull(out), "")
+    return out
+
+
+def dataframe_to_csv_bytes(df: pd.DataFrame) -> bytes:
+    """Encode a DataFrame as UTF-8 CSV bytes with clean formatting."""
+    clean = _format_export_frame(df)
+    return clean.to_csv(index=False).encode("utf-8")
+
+
+def build_forecast_export_table() -> pd.DataFrame:
+    """Combine baseline and event-augmented forecast tables for download."""
+    baseline, event_aug, bounds = load_forecast_tables()
+    # Prefer the detailed year-level event-augmented comparison as the core forecast table
+    export = event_aug.copy()
+    export.insert(0, "table", "event_augmented_vs_baseline")
+    # Attach baseline model summary as additional rows with aligned columns where possible
+    base_rows = baseline.copy()
+    base_rows.insert(0, "table", "baseline_model_summary")
+    # Bounds as a third block
+    bound_rows = bounds.copy()
+    bound_rows.insert(0, "table", "uncertainty_bounds")
+    combined = pd.concat([export, base_rows, bound_rows], ignore_index=True, sort=False)
+    return combined
+
+
+def build_metrics_export_table(df: pd.DataFrame) -> pd.DataFrame:
+    """Build a tidy table of key dashboard KPIs for download."""
+    kpis = compute_overview_kpis(df)
+    rows = [
+        {
+            "metric": "account_ownership_pct",
+            "value": kpis["ownership"]["value"],
+            "year": kpis["ownership"]["year"],
+            "previous_value": kpis["ownership"]["prev"],
+            "previous_year": kpis["ownership"]["prev_year"],
+            "growth_pct": kpis["ownership"]["growth_pct"],
+            "unit": "percent_of_adults",
+        },
+        {
+            "metric": "digital_payment_usage_pct",
+            "value": kpis["digital_payment"]["value"],
+            "year": kpis["digital_payment"]["year"],
+            "previous_value": kpis["digital_payment"]["prev"],
+            "previous_year": kpis["digital_payment"]["prev_year"],
+            "growth_pct": kpis["digital_payment"]["growth_pct"],
+            "unit": "percent_of_adults_mm_account",
+        },
+        {
+            "metric": "mobile_money_registered_users",
+            "value": kpis["mobile_money_users"]["value"],
+            "year": kpis["mobile_money_users"]["year"],
+            "previous_value": kpis["mobile_money_users"]["prev"],
+            "previous_year": kpis["mobile_money_users"]["prev_year"],
+            "growth_pct": kpis["mobile_money_users"]["growth_pct"],
+            "unit": "registered_users",
+        },
+        {
+            "metric": "recorded_events",
+            "value": kpis["n_events"],
+            "year": "",
+            "previous_value": "",
+            "previous_year": "",
+            "growth_pct": "",
+            "unit": "count",
+        },
+        {
+            "metric": "indicators_tracked",
+            "value": kpis["n_indicators"],
+            "year": "",
+            "previous_value": "",
+            "previous_year": "",
+            "growth_pct": "",
+            "unit": "count",
+        },
+    ]
+
+    # Add Base Case forecast endpoints when available
+    try:
+        _, event_aug, _ = load_forecast_tables()
+        for _, r in event_aug.iterrows():
+            rows.append(
+                {
+                    "metric": f"forecast_{_clean_column_name(r['Indicator'])}_{int(r['Year'])}",
+                    "value": r["Event-augmented"],
+                    "year": int(r["Year"]),
+                    "previous_value": r["Baseline"],
+                    "previous_year": "baseline",
+                    "growth_pct": r["Difference (aug - base)"],
+                    "unit": "percent_event_augmented",
+                }
+            )
+    except FileNotFoundError:
+        pass
+
+    return pd.DataFrame(rows)
+
+
+def build_enriched_export_table(df: pd.DataFrame) -> pd.DataFrame:
+    """Prepare the enriched dataset for CSV download (all records)."""
+    return df.copy()
+
+
+def downloads_panel(df: pd.DataFrame) -> None:
+    """Render Streamlit download buttons for forecast, dataset, and metrics CSVs."""
+    st.markdown("---")
+    st.subheader("Downloads")
+    st.caption(
+        "Export clean CSV files for offline use. Column names are normalised; "
+        "numeric values are rounded where appropriate."
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        try:
+            forecast_df = build_forecast_export_table()
+            forecast_bytes = dataframe_to_csv_bytes(forecast_df)
+            ready = True
+        except FileNotFoundError:
+            forecast_bytes = b""
+            ready = False
+            st.warning("Forecast CSVs not found in reports/.")
+
+        if ready:
+            clicked = st.download_button(
+                label="Download forecast table (CSV)",
+                data=forecast_bytes,
+                file_name="ethiopia_fi_forecast_table.csv",
+                mime="text/csv",
+                key="dl_forecast_csv",
+                help="Baseline, event-augmented, and uncertainty-bound forecasts.",
+            )
+            if clicked:
+                st.success("Forecast table ready — download started successfully.")
+
+    with col2:
+        enriched_bytes = dataframe_to_csv_bytes(build_enriched_export_table(df))
+        clicked = st.download_button(
+            label="Download enriched dataset (CSV)",
+            data=enriched_bytes,
+            file_name="ethiopia_fi_enriched_dataset.csv",
+            mime="text/csv",
+            key="dl_enriched_csv",
+            help="Full enriched unified dataset (observations, events, impact links).",
+        )
+        if clicked:
+            st.success("Enriched dataset ready — download started successfully.")
+
+    with col3:
+        metrics_bytes = dataframe_to_csv_bytes(build_metrics_export_table(df))
+        clicked = st.download_button(
+            label="Download key metrics (CSV)",
+            data=metrics_bytes,
+            file_name="ethiopia_fi_dashboard_metrics.csv",
+            mime="text/csv",
+            key="dl_metrics_csv",
+            help="Overview KPIs and key event-augmented forecast points.",
+        )
+        if clicked:
+            st.success("Key metrics ready — download started successfully.")
+
+
+# ===========================================================================
 # Pages
 # ===========================================================================
 def overview_page(df: pd.DataFrame) -> None:
@@ -1804,6 +1989,8 @@ def main() -> None:
     else:
         st.warning(f"Unknown page: {page}")
 
+    # Downloads available from every page (does not alter charts above)
+    downloads_panel(df)
     render_footer()
 
 
