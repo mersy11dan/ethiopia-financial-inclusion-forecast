@@ -1,9 +1,9 @@
 """
 Ethiopia Financial Inclusion Forecasting — Streamlit Dashboard
 
-Overview, Historical Trends, and Forecasts pages with cached data loading,
-sidebar navigation, KPI/summary cards, and interactive Plotly charts.
-Scenarios / About remain placeholders.
+Overview, Historical Trends, Forecasts, and Scenario Analysis pages with cached
+data loading, sidebar navigation, KPI/summary cards, and interactive Plotly charts.
+About remains a placeholder.
 """
 
 from __future__ import annotations
@@ -25,8 +25,17 @@ REPORTS_DIR = PROJECT_ROOT / "reports"
 BASELINE_FORECAST_CSV = REPORTS_DIR / "baseline_forecast_summary.csv"
 EVENT_AUG_FORECAST_CSV = REPORTS_DIR / "event_augmented_forecast_comparison.csv"
 UNCERTAINTY_BOUNDS_CSV = REPORTS_DIR / "forecast_uncertainty_bounds.csv"
+SCENARIO_FORECAST_CSV = REPORTS_DIR / "scenario_forecast_comparison.csv"
+SCENARIO_SUMMARY_CSV = REPORTS_DIR / "scenario_summary.csv"
 
 FUTURE_YEARS = (2025, 2026, 2027)
+
+# UI label -> CSV scenario name
+SCENARIO_UI_MAP = {
+    "Optimistic": "Optimistic",
+    "Base": "Base Case",
+    "Pessimistic": "Pessimistic",
+}
 
 # Chart colour language (aligned with analysis notebooks)
 COLOR_PRIMARY = "#2A6F97"
@@ -34,6 +43,12 @@ COLOR_ACCENT = "#E29578"
 COLOR_GREEN = "#5C8A5A"
 COLOR_GREY = "#6B7280"
 PLOTLY_TEMPLATE = "plotly_white"
+
+SCENARIO_COLORS = {
+    "Optimistic": COLOR_GREEN,
+    "Base Case": COLOR_ACCENT,
+    "Pessimistic": "#B23A48",
+}
 
 # ---------------------------------------------------------------------------
 # Page configuration (must be the first Streamlit command)
@@ -701,6 +716,248 @@ def _year_dict(frame: pd.DataFrame, year_col: str, value_col: str) -> dict[int, 
 
 
 # ===========================================================================
+# Scenario page helpers
+# ===========================================================================
+@st.cache_data(show_spinner="Loading scenario outputs…")
+def load_scenario_tables(
+    forecast_path: str | Path = SCENARIO_FORECAST_CSV,
+    summary_path: str | Path = SCENARIO_SUMMARY_CSV,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Load scenario forecast comparison and assumption summary tables."""
+    forecasts = pd.read_csv(forecast_path)
+    summary = pd.read_csv(summary_path)
+    return forecasts, summary
+
+
+def _scenario_indicator_frame(
+    forecasts: pd.DataFrame, indicator_substr: str
+) -> pd.DataFrame:
+    """Wide-ish long frame for one indicator across scenarios."""
+    mask = forecasts["Indicator"].astype(str).str.contains(indicator_substr, case=False)
+    return forecasts.loc[mask].copy()
+
+
+def _scenario_path(
+    forecasts: pd.DataFrame, indicator_substr: str, scenario_name: str
+) -> dict[int, float]:
+    """{year: value} for one indicator and scenario."""
+    sub = _scenario_indicator_frame(forecasts, indicator_substr)
+    sub = sub[sub["Scenario"] == scenario_name]
+    if sub.empty:
+        return {}
+    row = sub.iloc[0]
+    return {y: float(row[str(y)]) for y in FUTURE_YEARS}
+
+
+def _growth_table(
+    actual_2024: float, path: dict[int, float]
+) -> pd.DataFrame:
+    """Growth rates from 2024 actual and year-over-year within the forecast."""
+    rows = []
+    prev = actual_2024
+    for y in FUTURE_YEARS:
+        val = path[y]
+        vs_2024 = (val - actual_2024) / actual_2024 * 100.0 if actual_2024 else None
+        yoy = (val - prev) / prev * 100.0 if prev else None
+        rows.append(
+            {
+                "Year": y,
+                "Forecast (%)": round(val, 1),
+                "vs 2024 (pp)": round(val - actual_2024, 1),
+                "vs 2024 (%)": round(vs_2024, 1) if vs_2024 is not None else None,
+                "YoY (%)": round(yoy, 1) if yoy is not None else None,
+            }
+        )
+        prev = val
+    return pd.DataFrame(rows)
+
+
+def fig_selected_scenario(
+    hist: pd.Series,
+    selected_path: dict[int, float],
+    selected_name: str,
+    all_paths: dict[str, dict[int, float]],
+    title: str,
+    y_title: str,
+) -> go.Figure:
+    """Selected scenario with CI envelope (Optimistic-Pessimistic) and faint peers."""
+    fig = go.Figure()
+    hist = hist.dropna().sort_index()
+    hist_years = [int(y) for y in hist.index]
+    hist_vals = [float(v) for v in hist.values]
+    last_x = hist_years[-1] if hist_years else 2024
+    last_y = hist_vals[-1] if hist_vals else None
+
+    if hist_years:
+        fig.add_trace(
+            go.Scatter(
+                x=hist_years,
+                y=hist_vals,
+                mode="lines+markers",
+                name="Historical",
+                line=dict(color=COLOR_PRIMARY, width=3),
+                marker=dict(size=8),
+            )
+        )
+
+    fut = list(FUTURE_YEARS)
+    lo = [all_paths["Pessimistic"][y] for y in fut]
+    hi = [all_paths["Optimistic"][y] for y in fut]
+    if last_y is not None:
+        band_x = [last_x] + fut
+        fig.add_trace(
+            go.Scatter(
+                x=band_x + band_x[::-1],
+                y=[last_y] + hi + ([last_y] + lo)[::-1],
+                fill="toself",
+                fillcolor="rgba(107, 114, 128, 0.15)",
+                line=dict(color="rgba(255,255,255,0)"),
+                hoverinfo="skip",
+                name="Confidence interval (Opt–Pes envelope)",
+            )
+        )
+
+    # Other scenarios (faint)
+    for name, path in all_paths.items():
+        if name == selected_name:
+            continue
+        xs = ([last_x] + fut) if last_y is not None else fut
+        ys = ([last_y] + [path[y] for y in fut]) if last_y is not None else [
+            path[y] for y in fut
+        ]
+        fig.add_trace(
+            go.Scatter(
+                x=xs,
+                y=ys,
+                mode="lines+markers",
+                name=name,
+                line=dict(color=SCENARIO_COLORS.get(name, COLOR_GREY), width=1.6, dash="dot"),
+                marker=dict(size=6),
+                opacity=0.45,
+            )
+        )
+
+    # Selected scenario (emphasized)
+    xs = ([last_x] + fut) if last_y is not None else fut
+    ys = ([last_y] + [selected_path[y] for y in fut]) if last_y is not None else [
+        selected_path[y] for y in fut
+    ]
+    fig.add_trace(
+        go.Scatter(
+            x=xs,
+            y=ys,
+            mode="lines+markers+text",
+            name=f"Selected: {selected_name}",
+            line=dict(color=SCENARIO_COLORS.get(selected_name, COLOR_ACCENT), width=3.4),
+            marker=dict(size=11),
+            text=[""] + [f"{selected_path[y]:.1f}" for y in fut]
+            if last_y is not None
+            else [f"{selected_path[y]:.1f}" for y in fut],
+            textposition="top center",
+        )
+    )
+
+    if last_x is not None:
+        fig.add_vline(
+            x=last_x + 0.5,
+            line_width=1.2,
+            line_dash="dot",
+            line_color=COLOR_GREY,
+        )
+
+    fig.update_layout(
+        title=title,
+        xaxis_title="Year",
+        yaxis_title=y_title,
+        template=PLOTLY_TEMPLATE,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
+        margin=dict(t=70, b=40),
+        height=440,
+        hovermode="x unified",
+        dragmode="zoom",
+    )
+    fig.update_xaxes(tickmode="linear", dtick=1)
+    return fig
+
+
+def fig_all_scenarios(
+    hist: pd.Series,
+    all_paths: dict[str, dict[int, float]],
+    title: str,
+    y_title: str,
+) -> go.Figure:
+    """Comparison chart with all three scenarios on one figure."""
+    fig = go.Figure()
+    hist = hist.dropna().sort_index()
+    hist_years = [int(y) for y in hist.index]
+    hist_vals = [float(v) for v in hist.values]
+    last_x = hist_years[-1] if hist_years else 2024
+    last_y = hist_vals[-1] if hist_vals else None
+
+    if hist_years:
+        fig.add_trace(
+            go.Scatter(
+                x=hist_years,
+                y=hist_vals,
+                mode="lines+markers",
+                name="Historical",
+                line=dict(color=COLOR_PRIMARY, width=3),
+                marker=dict(size=8),
+            )
+        )
+
+    fut = list(FUTURE_YEARS)
+    order = ["Optimistic", "Base Case", "Pessimistic"]
+    styles = {
+        "Optimistic": dict(dash="dot", symbol="triangle-up"),
+        "Base Case": dict(dash="dash", symbol="square"),
+        "Pessimistic": dict(dash="dot", symbol="diamond"),
+    }
+    for name in order:
+        path = all_paths[name]
+        xs = ([last_x] + fut) if last_y is not None else fut
+        ys = ([last_y] + [path[y] for y in fut]) if last_y is not None else [
+            path[y] for y in fut
+        ]
+        fig.add_trace(
+            go.Scatter(
+                x=xs,
+                y=ys,
+                mode="lines+markers",
+                name=name,
+                line=dict(
+                    color=SCENARIO_COLORS[name],
+                    width=2.8,
+                    dash=styles[name]["dash"],
+                ),
+                marker=dict(size=9, symbol=styles[name]["symbol"]),
+            )
+        )
+
+    if last_x is not None:
+        fig.add_vline(
+            x=last_x + 0.5,
+            line_width=1.2,
+            line_dash="dot",
+            line_color=COLOR_GREY,
+        )
+
+    fig.update_layout(
+        title=title,
+        xaxis_title="Year",
+        yaxis_title=y_title,
+        template=PLOTLY_TEMPLATE,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
+        margin=dict(t=70, b=40),
+        height=440,
+        hovermode="x unified",
+        dragmode="zoom",
+    )
+    fig.update_xaxes(tickmode="linear", dtick=1)
+    return fig
+
+
+# ===========================================================================
 # Layout helpers
 # ===========================================================================
 def sidebar() -> str:
@@ -1293,12 +1550,215 @@ def forecast_page(df: pd.DataFrame) -> None:
 
 
 def scenario_page(df: pd.DataFrame) -> None:
-    """Scenarios — Optimistic / Base / Pessimistic comparison (placeholder)."""
-    _placeholder(
-        "Scenarios",
-        "Optimistic, Base Case, and Pessimistic scenario paths with uncertainty "
-        f"bands. Enriched dataset loaded ({len(df):,} rows). "
-        "Interactive scenario views will be implemented later.",
+    """Scenarios — interactive Optimistic / Base / Pessimistic analysis."""
+    st.header("Scenario Analysis")
+    st.markdown(
+        """
+        Choose a planning scenario to update the charts. The shaded band is always the
+        full **Optimistic–Pessimistic confidence envelope**; the selected path is emphasized.
+        """
+    )
+
+    try:
+        scen_fc, scen_sum = load_scenario_tables()
+    except FileNotFoundError as exc:
+        st.error(
+            f"Scenario outputs not found in `reports/`. "
+            f"Run `notebooks/04_forecasting.ipynb` first.\n\n{exc}"
+        )
+        return
+
+    # ----- Scenario selector -----
+    ui_choice = st.radio(
+        "Select scenario",
+        options=list(SCENARIO_UI_MAP.keys()),
+        index=1,
+        horizontal=True,
+        help="Base is the reference planning case (event-augmented path).",
+    )
+    scenario_name = SCENARIO_UI_MAP[ui_choice]
+
+    own_hist = series_for(df, "ACC_OWNERSHIP")
+    mm_hist = series_for(df, "ACC_MM_ACCOUNT")
+    own_actual = float(own_hist.loc[2024]) if 2024 in own_hist.index else 49.0
+    mm_actual = float(mm_hist.loc[2024]) if 2024 in mm_hist.index else 9.45
+
+    own_paths = {
+        name: _scenario_path(scen_fc, "Account Ownership", name)
+        for name in ("Optimistic", "Base Case", "Pessimistic")
+    }
+    mm_paths = {
+        name: _scenario_path(scen_fc, "Mobile-Money", name)
+        for name in ("Optimistic", "Base Case", "Pessimistic")
+    }
+    own_sel = own_paths[scenario_name]
+    mm_sel = mm_paths[scenario_name]
+
+    # Assumptions blurb for selected scenario
+    sum_row = scen_sum[scen_sum["Scenario"] == scenario_name]
+    if not sum_row.empty:
+        r = sum_row.iloc[0]
+        st.info(
+            f"**{scenario_name}** — Trend: {r['Trend']} · "
+            f"Event scale: {r['Event scale']} · Timing: {r['Event timing']}  \n"
+            f"{r['Narrative']}"
+        )
+
+    # ----- Dynamic KPIs for selected scenario -----
+    st.subheader(f"Forecast values — {scenario_name}")
+    c1, c2, c3 = st.columns(3)
+    for col, year in zip((c1, c2, c3), FUTURE_YEARS):
+        with col:
+            st.metric(
+                f"{year} Ownership",
+                f"{own_sel.get(year, float('nan')):.1f}%",
+                delta=f"{own_sel.get(year, own_actual) - own_actual:+.1f} pp vs 2024",
+            )
+            st.metric(
+                f"{year} Digital Usage",
+                f"{mm_sel.get(year, float('nan')):.1f}%",
+                delta=f"{mm_sel.get(year, mm_actual) - mm_actual:+.1f} pp vs 2024",
+            )
+
+    # Confidence interval snapshot for selected year path
+    st.markdown("##### Confidence intervals (envelope at each year)")
+    ci_rows = []
+    for y in FUTURE_YEARS:
+        ci_rows.append(
+            {
+                "Year": y,
+                "Selected ownership": round(own_sel[y], 1),
+                "CI low (Pes)": round(own_paths["Pessimistic"][y], 1),
+                "CI high (Opt)": round(own_paths["Optimistic"][y], 1),
+                "Selected usage": round(mm_sel[y], 1),
+                "Usage CI low": round(mm_paths["Pessimistic"][y], 1),
+                "Usage CI high": round(mm_paths["Optimistic"][y], 1),
+            }
+        )
+    st.dataframe(pd.DataFrame(ci_rows), use_container_width=True, hide_index=True)
+
+    # Growth rates
+    st.markdown("##### Growth rates")
+    g1, g2 = st.columns(2)
+    with g1:
+        st.caption("Account Ownership")
+        st.dataframe(_growth_table(own_actual, own_sel), use_container_width=True, hide_index=True)
+    with g2:
+        st.caption("Digital Payment Usage (MM account rate)")
+        st.dataframe(_growth_table(mm_actual, mm_sel), use_container_width=True, hide_index=True)
+
+    # ----- Selected-scenario charts (update with selector) -----
+    st.subheader("Selected scenario charts")
+    st.plotly_chart(
+        fig_selected_scenario(
+            own_hist,
+            own_sel,
+            scenario_name,
+            own_paths,
+            title=f"Account Ownership — {scenario_name}",
+            y_title="Adults with an account (%)",
+        ),
+        use_container_width=True,
+        config=PLOTLY_CONFIG,
+    )
+    st.plotly_chart(
+        fig_selected_scenario(
+            mm_hist,
+            mm_sel,
+            scenario_name,
+            mm_paths,
+            title=f"Digital Payment Usage — {scenario_name}",
+            y_title="Adults with a mobile-money account (%)",
+        ),
+        use_container_width=True,
+        config=PLOTLY_CONFIG,
+    )
+
+    # ----- All-three comparison -----
+    st.subheader("All scenarios compared")
+    st.plotly_chart(
+        fig_all_scenarios(
+            own_hist,
+            own_paths,
+            title="Account Ownership: Optimistic / Base / Pessimistic",
+            y_title="Adults with an account (%)",
+        ),
+        use_container_width=True,
+        config=PLOTLY_CONFIG,
+    )
+    st.plotly_chart(
+        fig_all_scenarios(
+            mm_hist,
+            mm_paths,
+            title="Digital Payment Usage: Optimistic / Base / Pessimistic",
+            y_title="Adults with a mobile-money account (%)",
+        ),
+        use_container_width=True,
+        config=PLOTLY_CONFIG,
+    )
+
+    st.dataframe(
+        scen_fc.round(1),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    # ----- Summary section -----
+    st.subheader("Scenario summary")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Assumptions**")
+        st.dataframe(scen_sum, use_container_width=True, hide_index=True)
+        st.markdown(
+            """
+            - **Optimistic:** faster trend (+25%), stronger/earlier event impacts  
+            - **Base:** historical linear trend + documented residual events on schedule  
+            - **Pessimistic:** slow recent Access pace, weaker (0.4×) and delayed events  
+            """
+        )
+    with right:
+        st.markdown("**Expected outcomes (2027)**")
+        out_rows = []
+        for name in ("Optimistic", "Base Case", "Pessimistic"):
+            out_rows.append(
+                {
+                    "Scenario": name,
+                    "Ownership": f"{own_paths[name][2027]:.1f}%",
+                    "Usage": f"{mm_paths[name][2027]:.1f}%",
+                }
+            )
+        st.dataframe(pd.DataFrame(out_rows), use_container_width=True, hide_index=True)
+        st.markdown(
+            f"""
+            Under **{scenario_name}**, ownership reaches
+            **{own_sel[2027]:.1f}%** and digital usage **{mm_sel[2027]:.1f}%** by 2027
+            (from 49% and 9.45% in 2024).
+            """
+        )
+
+    st.markdown("**Policy implications**")
+    if scenario_name == "Optimistic":
+        st.success(
+            "Implies strong delivery on Fayda, interoperability, and adoption campaigns. "
+            "Prioritise KYC simplification, agent/network quality, and active-usage KPIs — "
+            "not registration counts alone — to realise the upside."
+        )
+    elif scenario_name == "Base Case":
+        st.success(
+            "Reference planning case: expect gradual Access gains with a larger step if "
+            "Fayda/IMF residual effects land in 2026. Monitor digital-ID enrolment and "
+            "active mobile-money usage; treat the Access jump as contingent, not guaranteed."
+        )
+    else:
+        st.warning(
+            "Stress case: slow Access and delayed/weak event transmission. Focus on "
+            "removing rollout bottlenecks (ID, agents, rural coverage) and protecting "
+            "affordability so the system does not stall near current levels."
+        )
+
+    st.caption(
+        "Use **Base** for central planning, **Optimistic/Pessimistic** as the decision envelope. "
+        "Switch the selector above to refresh all charts and tables."
     )
 
 
