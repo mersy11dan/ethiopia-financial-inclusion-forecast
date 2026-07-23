@@ -1,0 +1,23 @@
+# Core data handling
+pandas
+numpy
+
+# Visualization
+matplotlib
+plotly
+
+# Dashboard
+streamlit
+
+# Time series & modeling
+statsmodels
+scikit-learn
+
+# Excel I/O
+openpyxl
+
+# Notebooks
+jupyter
+
+# Testing
+pytest
