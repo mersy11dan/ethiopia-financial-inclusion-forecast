@@ -1,9 +1,9 @@
 """
 Ethiopia Financial Inclusion Forecasting — Streamlit Dashboard
 
-Overview + Historical Trends pages with cached data loading, sidebar navigation,
-KPI cards, and interactive Plotly charts. Forecasts / Scenarios / About remain
-placeholders.
+Overview, Historical Trends, and Forecasts pages with cached data loading,
+sidebar navigation, KPI/summary cards, and interactive Plotly charts.
+Scenarios / About remain placeholders.
 """
 
 from __future__ import annotations
@@ -21,6 +21,12 @@ import streamlit as st
 APP_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = APP_DIR.parent
 ENRICHED_DATA_PATH = PROJECT_ROOT / "data" / "processed" / "ethiopia_fi_enriched.xlsx"
+REPORTS_DIR = PROJECT_ROOT / "reports"
+BASELINE_FORECAST_CSV = REPORTS_DIR / "baseline_forecast_summary.csv"
+EVENT_AUG_FORECAST_CSV = REPORTS_DIR / "event_augmented_forecast_comparison.csv"
+UNCERTAINTY_BOUNDS_CSV = REPORTS_DIR / "forecast_uncertainty_bounds.csv"
+
+FUTURE_YEARS = (2025, 2026, 2027)
 
 # Chart colour language (aligned with analysis notebooks)
 COLOR_PRIMARY = "#2A6F97"
@@ -556,6 +562,145 @@ def _observation_year_bounds(df: pd.DataFrame) -> tuple[int, int]:
 
 
 # ===========================================================================
+# Forecast page helpers
+# ===========================================================================
+@st.cache_data(show_spinner="Loading forecast outputs…")
+def load_forecast_tables(
+    baseline_path: str | Path = BASELINE_FORECAST_CSV,
+    event_path: str | Path = EVENT_AUG_FORECAST_CSV,
+    bounds_path: str | Path = UNCERTAINTY_BOUNDS_CSV,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Load baseline, event-augmented, and uncertainty-bound tables from reports/."""
+    baseline = pd.read_csv(baseline_path)
+    event_aug = pd.read_csv(event_path)
+    bounds = pd.read_csv(bounds_path)
+    return baseline, event_aug, bounds
+
+
+def _forecast_slice(event_aug: pd.DataFrame, indicator_substr: str) -> pd.DataFrame:
+    """Rows for one indicator family from the event-augmented comparison table."""
+    mask = event_aug["Indicator"].astype(str).str.contains(indicator_substr, case=False)
+    return event_aug.loc[mask].sort_values("Year").reset_index(drop=True)
+
+
+def _bounds_slice(bounds: pd.DataFrame, indicator_substr: str) -> pd.DataFrame:
+    """Uncertainty bounds for one indicator family."""
+    mask = bounds["Indicator"].astype(str).str.contains(indicator_substr, case=False)
+    return bounds.loc[mask].sort_values("Year").reset_index(drop=True)
+
+
+def fig_forecast_comparison(
+    hist: pd.Series,
+    baseline: dict[int, float],
+    event_aug: dict[int, float],
+    ci_low: dict[int, float],
+    ci_high: dict[int, float],
+    title: str,
+    y_title: str,
+) -> go.Figure:
+    """Historical path + baseline + event-augmented forecasts with CI band."""
+    fig = go.Figure()
+    hist = hist.dropna().sort_index()
+    hist_years = [int(y) for y in hist.index]
+    hist_vals = [float(v) for v in hist.values]
+
+    if hist_years:
+        fig.add_trace(
+            go.Scatter(
+                x=hist_years,
+                y=hist_vals,
+                mode="lines+markers",
+                name="Historical (observed)",
+                line=dict(color=COLOR_PRIMARY, width=3),
+                marker=dict(size=9),
+            )
+        )
+        last_x, last_y = hist_years[-1], hist_vals[-1]
+    else:
+        last_x, last_y = 2024, None
+
+    fut = list(FUTURE_YEARS)
+    base_y = [baseline[y] for y in fut]
+    aug_y = [event_aug[y] for y in fut]
+    lo_y = [ci_low[y] for y in fut]
+    hi_y = [ci_high[y] for y in fut]
+
+    # Confidence / uncertainty band (connect from last actual)
+    if last_y is not None:
+        band_x = [last_x] + fut
+        fig.add_trace(
+            go.Scatter(
+                x=band_x + band_x[::-1],
+                y=[last_y] + hi_y + ([last_y] + lo_y)[::-1],
+                fill="toself",
+                fillcolor="rgba(226, 149, 120, 0.22)",
+                line=dict(color="rgba(255,255,255,0)"),
+                hoverinfo="skip",
+                name="Confidence interval (scenario envelope)",
+                showlegend=True,
+            )
+        )
+
+    # Baseline forecast
+    bx = ([last_x] + fut) if last_y is not None else fut
+    by = ([last_y] + base_y) if last_y is not None else base_y
+    fig.add_trace(
+        go.Scatter(
+            x=bx,
+            y=by,
+            mode="lines+markers",
+            name="Baseline forecast",
+            line=dict(color=COLOR_ACCENT, width=2.6, dash="dash"),
+            marker=dict(size=9, symbol="square"),
+        )
+    )
+
+    # Event-augmented forecast
+    ay = ([last_y] + aug_y) if last_y is not None else aug_y
+    fig.add_trace(
+        go.Scatter(
+            x=bx,
+            y=ay,
+            mode="lines+markers",
+            name="Event-augmented forecast",
+            line=dict(color=COLOR_GREEN, width=3),
+            marker=dict(size=10, symbol="triangle-up"),
+        )
+    )
+
+    # Divider between history and forecast
+    if last_x is not None:
+        fig.add_vline(
+            x=last_x + 0.5,
+            line_width=1.2,
+            line_dash="dot",
+            line_color=COLOR_GREY,
+        )
+
+    fig.update_layout(
+        title=title,
+        xaxis_title="Year",
+        yaxis_title=y_title,
+        template=PLOTLY_TEMPLATE,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
+        margin=dict(t=70, b=40),
+        height=460,
+        hovermode="x unified",
+        dragmode="zoom",
+    )
+    fig.update_xaxes(tickmode="linear", dtick=1)
+    return fig
+
+
+def _year_dict(frame: pd.DataFrame, year_col: str, value_col: str) -> dict[int, float]:
+    """Build {year: value} from a forecast table slice."""
+    out: dict[int, float] = {}
+    for _, row in frame.iterrows():
+        out[int(row[year_col])] = float(row[value_col])
+    return out
+
+
+# ===========================================================================
 # Layout helpers
 # ===========================================================================
 def sidebar() -> str:
@@ -967,12 +1112,183 @@ def trends_page(df: pd.DataFrame) -> None:
 
 
 def forecast_page(df: pd.DataFrame) -> None:
-    """Forecasts — baseline and event-augmented projections (placeholder)."""
-    _placeholder(
-        "Forecasts",
-        "Baseline and event-augmented forecasts for Account Ownership and "
-        f"Digital Payment Usage (2025–2027). Dataset ready ({len(df):,} rows). "
-        "Charts and tables coming next.",
+    """Forecasts — baseline vs event-augmented paths with CI bands and tables."""
+    st.header("Forecasts")
+    st.markdown(
+        """
+        Projections for **2025–2027** from the forecasting notebook: a **linear baseline**
+        (history only) versus an **event-augmented** path that adds residual association-matrix
+        impacts (mainly Fayda and IMF) after documented lags. Shaded bands are the
+        Optimistic–Pessimistic **confidence / uncertainty envelope** around the planning path.
+        """
+    )
+
+    try:
+        baseline_tbl, event_tbl, bounds_tbl = load_forecast_tables()
+    except FileNotFoundError as exc:
+        st.error(
+            f"Forecast outputs not found in `reports/`. "
+            f"Run `notebooks/04_forecasting.ipynb` first.\n\n{exc}"
+        )
+        return
+
+    own_hist = series_for(df, "ACC_OWNERSHIP")
+    mm_hist = series_for(df, "ACC_MM_ACCOUNT")
+
+    own_fc = _forecast_slice(event_tbl, "Account Ownership")
+    mm_fc = _forecast_slice(event_tbl, "Mobile-Money")
+    own_bounds = _bounds_slice(bounds_tbl, "Account Ownership")
+    mm_bounds = _bounds_slice(bounds_tbl, "Mobile-Money")
+
+    own_base = _year_dict(own_fc, "Year", "Baseline")
+    own_aug = _year_dict(own_fc, "Year", "Event-augmented")
+    own_lo = _year_dict(own_bounds, "Year", "Lower (Pessimistic)")
+    own_hi = _year_dict(own_bounds, "Year", "Upper (Optimistic)")
+
+    mm_base = _year_dict(mm_fc, "Year", "Baseline")
+    mm_aug = _year_dict(mm_fc, "Year", "Event-augmented")
+    mm_lo = _year_dict(mm_bounds, "Year", "Lower (Pessimistic)")
+    mm_hi = _year_dict(mm_bounds, "Year", "Upper (Optimistic)")
+
+    focus = st.radio(
+        "Summary cards show",
+        options=["Event-augmented forecast", "Baseline forecast"],
+        horizontal=True,
+        help="Charts always show both paths; cards highlight one for quick reading.",
+    )
+    card_src = own_aug if focus.startswith("Event") else own_base
+    card_src_mm = mm_aug if focus.startswith("Event") else mm_base
+    card_label = "Event-augmented" if focus.startswith("Event") else "Baseline"
+
+    # ----- Summary cards -----
+    st.subheader(f"Projected values ({card_label})")
+    y25, y26, y27 = st.columns(3)
+    with y25:
+        st.metric("Projected 2025 — Ownership", f"{card_src.get(2025, float('nan')):.1f}%")
+        st.metric("Projected 2025 — Usage", f"{card_src_mm.get(2025, float('nan')):.1f}%")
+    with y26:
+        st.metric("Projected 2026 — Ownership", f"{card_src.get(2026, float('nan')):.1f}%")
+        st.metric("Projected 2026 — Usage", f"{card_src_mm.get(2026, float('nan')):.1f}%")
+    with y27:
+        st.metric("Projected 2027 — Ownership", f"{card_src.get(2027, float('nan')):.1f}%")
+        st.metric("Projected 2027 — Usage", f"{card_src_mm.get(2027, float('nan')):.1f}%")
+
+    # ----- Account Ownership chart + table -----
+    st.subheader("Account Ownership")
+    st.plotly_chart(
+        fig_forecast_comparison(
+            own_hist,
+            own_base,
+            own_aug,
+            own_lo,
+            own_hi,
+            title="Account Ownership: Baseline vs Event-Augmented Forecast",
+            y_title="Adults with an account (%)",
+        ),
+        use_container_width=True,
+        config=PLOTLY_CONFIG,
+    )
+    st.dataframe(
+        own_fc[
+            [
+                "Year",
+                "Last actual (2024)",
+                "Baseline",
+                "Event uplift (pp)",
+                "Event-augmented",
+                "Difference (aug - base)",
+            ]
+        ].round(1),
+        use_container_width=True,
+        hide_index=True,
+    )
+    if not own_bounds.empty:
+        st.caption("Confidence interval bounds (scenario envelope)")
+        st.dataframe(
+            own_bounds[
+                [
+                    "Year",
+                    "Lower (Pessimistic)",
+                    "Base Case (central)",
+                    "Upper (Optimistic)",
+                    "Range width (pp)",
+                ]
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+    st.markdown(
+        """
+        **Business interpretation.** The baseline continues the historical linear climb toward
+        roughly **60% by 2027**. The event-augmented path matches the baseline in **2025**, then
+        steps up in **2026** (+13 pp residual from Fayda and the IMF facility), reaching the
+        low-**70%s** by 2027. The shaded band widens over time: Access outcomes depend heavily
+        on whether digital-ID and policy channels convert into *newly banked* adults — treat
+        the 2026 step as contingent upside, not a guarantee.
+        """
+    )
+
+    # ----- Digital Payment Usage chart + table -----
+    st.subheader("Digital Payment Usage")
+    st.plotly_chart(
+        fig_forecast_comparison(
+            mm_hist,
+            mm_base,
+            mm_aug,
+            mm_lo,
+            mm_hi,
+            title="Digital Payment Usage (MM Account Rate): Baseline vs Event-Augmented",
+            y_title="Adults with a mobile-money account (%)",
+        ),
+        use_container_width=True,
+        config=PLOTLY_CONFIG,
+    )
+    st.dataframe(
+        mm_fc[
+            [
+                "Year",
+                "Last actual (2024)",
+                "Baseline",
+                "Event uplift (pp)",
+                "Event-augmented",
+                "Difference (aug - base)",
+            ]
+        ].round(2),
+        use_container_width=True,
+        hide_index=True,
+    )
+    if not mm_bounds.empty:
+        st.caption("Confidence interval bounds (scenario envelope)")
+        st.dataframe(
+            mm_bounds[
+                [
+                    "Year",
+                    "Lower (Pessimistic)",
+                    "Base Case (central)",
+                    "Upper (Optimistic)",
+                    "Range width (pp)",
+                ]
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+    st.markdown(
+        """
+        **Business interpretation.** Baseline usage grows steadily into the mid-teens by 2027.
+        Event augmentation adds Fayda's residual **+8 pp from 2026**, lifting the path into the
+        low-**20%s**. Even then, mobile-money accounts remain a **minority** of adults — so
+        digital-payment goals should emphasise active adoption and interoperability, not only
+        registration tallies. Uncertainty is material because the historical series has only
+        two points.
+        """
+    )
+
+    # ----- Combined reference table -----
+    st.subheader("Forecast summary table")
+    st.dataframe(baseline_tbl, use_container_width=True, hide_index=True)
+    st.caption(
+        "Baseline model summary from `reports/baseline_forecast_summary.csv` "
+        "(linear trend; event effects excluded)."
     )
 
 
