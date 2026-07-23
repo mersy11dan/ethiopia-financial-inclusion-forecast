@@ -2,72 +2,284 @@
 
 Week 11 — Financial Inclusion Forecasting Challenge.
 
-## Project Overview
+Interactive analysis and forecasting of Ethiopia’s financial inclusion indicators, with an executive Streamlit dashboard for policymakers and analysts.
 
-This project forecasts financial inclusion indicators for Ethiopia. It provides a
-reproducible pipeline for ingesting the raw data, engineering features, training
-time-series and machine-learning forecasting models, evaluating their performance,
-and presenting the results through an interactive dashboard.
+---
 
-The goal is to support data-driven decision making by producing reliable forecasts
-of key financial inclusion metrics and communicating them clearly to stakeholders.
+## 1. Project Overview
 
-## Folder Structure
+This project builds a reproducible pipeline to:
 
-```
-ethiopia-financial-inclusion-forecast/
-├── data/
-│   ├── raw/            # Original, immutable source data
-│   ├── processed/      # Cleaned and transformed data ready for modeling
-│   └── external/       # Third-party / reference datasets
-├── notebooks/          # Exploratory and reporting notebooks
-├── src/                # Source code (importable package)
-│   ├── data/           # Data loading and preprocessing
-│   ├── features/       # Feature engineering
-│   ├── models/         # Model training and forecasting
-│   └── visualization/  # Plotting and reporting helpers
-├── dashboard/          # Streamlit dashboard application
-├── models/             # Serialized / trained model artifacts
-├── reports/
-│   └── figures/        # Generated charts and figures
-├── tests/              # Unit tests (pytest)
-├── requirements.txt    # Python dependencies
-├── .gitignore
-└── README.md
-```
+- Ingest and enrich Ethiopia’s financial inclusion dataset (observations, events, impact links)
+- Explore Access, Usage, and infrastructure trends
+- Model how national events relate to inclusion indicators
+- Produce **2025–2027** baseline and event-augmented forecasts
+- Compare **Optimistic / Base / Pessimistic** scenarios with uncertainty envelopes
+- Present results in a clean, interactive **Streamlit dashboard**
 
-## Installation Instructions
+**Primary forecast targets**
 
-1. Clone the repository:
+| Indicator | Description |
+|---|---|
+| Account Ownership Rate | Share of adults with an account (Access) |
+| Digital Payment Usage | Mobile-money account rate (Usage proxy) |
+
+The goal is to support data-driven decisions with transparent methods, clear limitations, and stakeholder-ready visuals.
+
+---
+
+## 2. Dashboard Features
+
+The Streamlit app (`dashboard/app.py`) currently provides:
+
+- **Overview** — KPI metric cards, inclusion trend, pillar and event distributions
+- **Historical Trends** — Interactive Plotly time series with year-range filters, multi-indicator comparison, zoom, and event markers
+- **Forecasts** — Baseline vs event-augmented paths, confidence bands, summary cards, and forecast tables
+- **Scenario Analysis** — Optimistic / Base / Pessimistic selector with dynamic charts, growth rates, and policy notes
+- **Downloads** — CSV exports for the forecast table, enriched dataset, and key dashboard metrics
+- **About** — Placeholder for project documentation (to be expanded)
+
+Charts use **Plotly** (interactive zoom, hover, legends). Data is loaded with Streamlit caching for fast reruns.
+
+---
+
+## 3. Installation Instructions
+
+### Prerequisites
+
+- Git
+- Python (see version requirement below)
+- pip
+
+### Clone the repository
 
 ```bash
 git clone <repository-url>
 cd ethiopia-financial-inclusion-forecast
 ```
 
-2. Create and activate a virtual environment:
+---
 
-On Windows (PowerShell):
+## 4. Required Python Version
+
+- **Recommended:** Python **3.10 – 3.13**
+- The project is developed and tested on **Python 3.13**
+- Use a 64-bit CPython build from [python.org](https://www.python.org/downloads/) or your OS package manager
+
+Check your version:
+
+```bash
+python --version
+```
+
+---
+
+## 5. Virtual Environment Setup
+
+Always install dependencies inside a virtual environment.
+
+### Windows (PowerShell)
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
-On macOS / Linux:
+If script execution is blocked:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+### macOS / Linux
 
 ```bash
-python -m venv venv
+python3 -m venv venv
 source venv/bin/activate
 ```
 
-3. Install the dependencies:
+Deactivate when finished:
 
 ```bash
+deactivate
+```
+
+---
+
+## 6. Dependency Installation
+
+With the virtual environment activated:
+
+```bash
+pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## How to Run
+Core packages include: `pandas`, `numpy`, `matplotlib`, `plotly`, `streamlit`, `statsmodels`, `scikit-learn`, `openpyxl`, `jupyter`, and `pytest`.
+
+---
+
+## 7. How to Launch the Dashboard
+
+From the **project root** (with `venv` activated):
+
+```bash
+streamlit run dashboard/app.py
+```
+
+Streamlit will print a local URL (typically `http://localhost:8501`). Open it in your browser.
+
+**Optional flags**
+
+```bash
+streamlit run dashboard/app.py --server.port 8501
+streamlit run dashboard/app.py --server.headless true
+```
+
+**Required data**
+
+- Enriched workbook: `data/processed/ethiopia_fi_enriched.xlsx`
+- Forecast / scenario CSVs under `reports/` (produced by `notebooks/04_forecasting.ipynb`)
+
+If the enriched file is missing, regenerate it via the enrichment script / data notebooks before launching the app.
+
+---
+
+## 8. Dashboard Navigation Guide
+
+Use the **sidebar** to switch pages.
+
+### Overview
+
+Executive snapshot for policymakers:
+
+- Current Account Ownership, Digital Payment Usage, Mobile Money accounts
+- Counts of recorded events and tracked indicators
+- High-level inclusion trend and distributions by pillar / event category
+- Short policy takeaway
+
+### Trends (Historical Trends)
+
+Explore how indicators evolved over time:
+
+- Account Ownership, Digital Payment Usage, Mobile Money users
+- Infrastructure (4G coverage, mobile penetration, Fayda enrollment)
+- Controls: year range, indicator multi-select, event markers, normalize-for-comparison
+- Zoom on any Plotly chart (scroll / box-select; double-click to reset)
+
+### Forecasts
+
+2025–2027 projections:
+
+- **Baseline** (linear historical trend only)
+- **Event-augmented** (adds residual Fayda / IMF impacts after documented lags)
+- Historical + forecast lines with confidence / uncertainty bands
+- Summary cards for 2025, 2026, 2027 and detailed forecast tables
+
+### Scenario Analysis
+
+Interactive planning scenarios:
+
+- Select **Optimistic**, **Base**, or **Pessimistic**
+- Charts, KPIs, growth rates, and confidence envelopes update with the selection
+- Side-by-side comparison of all three scenarios
+- Assumptions, expected outcomes, and policy implications
+
+### About
+
+Placeholder page for methodology, data sources, and limitations. Expand this page as documentation matures.
+
+---
+
+## 9. How to Download Datasets
+
+A **Downloads** section appears at the bottom of every dashboard page (above the footer).
+
+| Button | File name | Contents |
+|---|---|---|
+| Download forecast table (CSV) | `ethiopia_fi_forecast_table.csv` | Baseline, event-augmented, and uncertainty-bound forecasts |
+| Download enriched dataset (CSV) | `ethiopia_fi_enriched_dataset.csv` | Full enriched unified dataset (observations, events, impact links) |
+| Download key metrics (CSV) | `ethiopia_fi_dashboard_metrics.csv` | Overview KPIs and key forecast endpoints |
+
+- Column names are normalised for clean CSV use
+- Numeric fields are rounded where appropriate
+- A success message appears after you click a download button
+
+---
+
+## 10. Troubleshooting
+
+| Issue | What to try |
+|---|---|
+| `FileNotFoundError` for enriched data | Ensure `data/processed/ethiopia_fi_enriched.xlsx` exists; re-run enrichment / notebooks |
+| Forecast or scenario page errors / missing CSVs | Run `notebooks/04_forecasting.ipynb` to regenerate files under `reports/` |
+| `ModuleNotFoundError: streamlit` / `plotly` / `openpyxl` | Activate `venv` and run `pip install -r requirements.txt` |
+| Dashboard opens but data looks empty | Confirm you launched from the **project root**, not from inside `dashboard/` |
+| Port already in use | `streamlit run dashboard/app.py --server.port 8502` |
+| PowerShell cannot activate `venv` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Charts do not zoom | Use the Plotly mode bar, scroll-zoom, or drag to box-zoom; double-click to reset |
+| Download button does nothing | Allow browser downloads for `localhost`; try another browser |
+| Excel read errors | Confirm `openpyxl` is installed; do not open the `.xlsx` file exclusively in Excel while the app reads it |
+
+Run unit tests (including download export checks):
+
+```bash
+pytest
+```
+
+---
+
+## 11. Project Folder Structure
+
+```
+ethiopia-financial-inclusion-forecast/
+├── data/
+│   ├── raw/                 # Original source workbooks (immutable)
+│   ├── processed/           # Enriched dataset (ethiopia_fi_enriched.xlsx)
+│   └── external/            # Optional third-party inputs
+├── notebooks/
+│   ├── 01_data_loading.ipynb
+│   ├── 02_exploratory_data_analysis.ipynb
+│   ├── 03_event_impact_modeling.ipynb
+│   └── 04_forecasting.ipynb
+├── src/                     # Importable Python package
+│   ├── data/
+│   ├── features/
+│   ├── models/
+│   └── visualization/
+├── dashboard/
+│   └── app.py               # Streamlit application
+├── models/                  # Model artifacts (reserved)
+├── reports/
+│   ├── figures/             # Saved charts from notebooks
+│   ├── baseline_forecast_summary.csv
+│   ├── event_augmented_forecast_comparison.csv
+│   ├── forecast_uncertainty_bounds.csv
+│   ├── scenario_forecast_comparison.csv
+│   └── scenario_summary.csv
+├── tests/                   # pytest suite (e.g. download exports)
+├── data_enrichment_log.md   # Enrichment documentation
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 12. Future Improvements
+
+- Complete the **About** page with full methodology, sources, and limitations
+- Add authentication / role-based views for internal stakeholders
+- Wire live refresh of forecast CSVs from a scheduled pipeline
+- Expand disaggregation (gender, urban/rural) when data densifies
+- Replace ordinal event magnitudes with empirically estimated effects
+- Deploy the dashboard (Streamlit Community Cloud, Docker, or internal hosting)
+- Add automated CI for linting, tests, and notebook smoke checks
+- Internationalisation and accessibility polish for public dissemination
+
+---
+
+## Additional Commands
 
 Run the test suite:
 
@@ -75,14 +287,17 @@ Run the test suite:
 pytest
 ```
 
-Launch the interactive dashboard (once the app is implemented):
-
-```bash
-streamlit run dashboard/app.py
-```
-
-Start Jupyter for notebook-based work:
+Work in notebooks:
 
 ```bash
 jupyter notebook
+# or
+jupyter lab
 ```
+
+---
+
+## License & Attribution
+
+Developed for the **10 Academy Week 11 Financial Inclusion Forecasting** challenge.  
+Data sources include World Bank Findex, national operators/regulators, and curated enrichment records documented in `data_enrichment_log.md`.
