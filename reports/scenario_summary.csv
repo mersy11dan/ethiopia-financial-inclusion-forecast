@@ -1,0 +1,4 @@
+Scenario,Trend,Event scale,Event timing,Ownership 2027,MM rate 2027,Narrative
+Optimistic,Baseline slope x 1.25,1.25x,"50% in 2025, full from 2026",78.6,25.4,Strong policy + fast infra + higher digital adoption
+Base Case,Historical linear baseline,1.0x (documented),On schedule (2026),72.7,22.2,Current trends + expected residual event impacts
+Pessimistic,Recent slow pace (own +1pp/yr; MM half-slope),0.40x,Delayed to 2027,57.2,15.0,"Slower rollout, lower adoption, delayed policy, uncertainty"
