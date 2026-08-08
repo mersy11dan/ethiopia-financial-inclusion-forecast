@@ -30,6 +30,14 @@ The goal is to support data-driven decisions with transparent methods, clear lim
 
 Open [`reports/final_report.html`](reports/final_report.html) in a browser for the full Medium-style write-up (executive summary through references). Charts load from `reports/figures/` — no internet connection required.
 
+**Portfolio website**
+
+Open [`index.html`](index.html) at the repo root for a portfolio case-study landing page (problem → method → insights → interactive forecast toggle → scenarios → charts). Designed for GitHub Pages.
+
+**Live site (after Pages is enabled)**
+
+`https://mersy11dan.github.io/ethiopia-financial-inclusion-forecast/`
+
 ---
 
 ## 2. Dashboard Features
@@ -237,6 +245,7 @@ pytest
 
 ```
 ethiopia-financial-inclusion-forecast/
+├── index.html               # Portfolio case-study site (GitHub Pages)
 ├── data/
 │   ├── raw/                 # Original source workbooks (immutable)
 │   ├── processed/           # Enriched dataset (ethiopia_fi_enriched.xlsx)
@@ -271,7 +280,41 @@ ethiopia-financial-inclusion-forecast/
 
 ---
 
-## 12. Future Improvements
+## 12. Deploy the portfolio site on GitHub Pages
+
+The portfolio site is `index.html` at the **repository root**. Relative links open the report and figures from the same repo.
+
+### One-time setup (GitHub website)
+
+1. Push `main` to GitHub (this repo: `mersy11dan/ethiopia-financial-inclusion-forecast`).
+2. Open the repo on GitHub → **Settings** → **Pages**.
+3. Under **Build and deployment**:
+   - **Source:** Deploy from a branch
+   - **Branch:** `main`
+   - **Folder:** `/ (root)`
+4. Click **Save**.
+5. Wait 1–2 minutes, then open:  
+   `https://mersy11dan.github.io/ethiopia-financial-inclusion-forecast/`
+
+### Verify locally before deploying
+
+```powershell
+# From the project root — open the portfolio site
+start index.html
+
+# Or serve statically (optional)
+python -m http.server 8080
+# then visit http://localhost:8080/
+```
+
+### Notes
+
+- The **Streamlit dashboard** is separate — GitHub Pages only hosts static files. Run it locally with `streamlit run dashboard/app.py`, or deploy it free on [Streamlit Community Cloud](https://streamlit.io/cloud) pointing at `dashboard/app.py`.
+- If charts on the portfolio page fail to load after deploy, confirm `reports/figures/*.png` are committed (they are tracked in this repo).
+
+---
+
+## 13. Future Improvements
 
 - Capture live dashboard screenshots into `final_report.html`
 - Add authentication / role-based views for internal stakeholders
