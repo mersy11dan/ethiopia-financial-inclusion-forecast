@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Stakeholder report: Ethiopia financial inclusion enrichment, EDA, event impact modeling, and 2025–2027 forecasts." />
+  <title>Ethiopia Financial Inclusion Forecast — Final Project Report</title>
+  <style>
+    :root {
+      --ink: #1a1a1a;
+      --muted: #5c5c5c;
+      --line: #e6e6e6;
+      --bg: #faf9f7;
+      --card: #ffffff;
+      --accent: #2a6f97;
+      --accent-soft: #e8f1f6;
+      --warm: #e29578;
+      --green: #5c8a5a;
+      --max: 740px;
+      --wide: 980px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 1.125rem;
+      line-height: 1.75;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(250, 249, 247, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.85rem;
+    }
+    .topbar a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .topbar span { color: var(--muted); }
+
+    .hero {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 3.5rem 1.5rem 2rem;
+    }
+    .hero .eyebrow {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.15;
+      margin: 0 0 1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hero .dek {
+      font-size: 1.25rem;
+      color: var(--muted);
+      max-width: 40rem;
+      margin: 0 0 1.5rem;
+    }
+    .meta {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+    }
+    .meta span::before {
+      content: "·";
+      margin-right: 1.25rem;
+      color: #c4c4c4;
+    }
+    .meta span:first-child::before { content: none; margin: 0; }
+
+    .layout {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc { position: static !important; max-height: none; }
+    }
+
+    .toc {
+      position: sticky;
+      top: 3.5rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.82rem;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 1rem 1rem 1.1rem;
+      max-height: calc(100vh - 4.5rem);
+      overflow: auto;
+    }
+    .toc h2 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0 0 0.75rem;
+      color: var(--muted);
+    }
+    .toc ol {
+      margin: 0;
+      padding-left: 1.1rem;
+      color: var(--muted);
+    }
+    .toc a {
+      color: var(--ink);
+      text-decoration: none;
+      display: inline-block;
+      padding: 0.15rem 0;
+    }
+    .toc a:hover { color: var(--accent); }
+
+    article { max-width: var(--max); }
+    article h2 {
+      font-size: 1.75rem;
+      line-height: 1.25;
+      margin: 2.75rem 0 1rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--line);
+      letter-spacing: -0.01em;
+      scroll-margin-top: 4rem;
+    }
+    article h2:first-of-type { border-top: 0; margin-top: 0; }
+    article h3 {
+      font-size: 1.2rem;
+      margin: 1.75rem 0 0.6rem;
+    }
+    article p { margin: 0 0 1.15rem; }
+    article ul, article ol { margin: 0 0 1.25rem; padding-left: 1.35rem; }
+    article li { margin-bottom: 0.45rem; }
+    .lede { font-size: 1.2rem; color: #333; }
+
+    .callout {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 1rem 1.15rem;
+      margin: 1.5rem 0;
+      border-radius: 0 8px 8px 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.98rem;
+    }
+    .callout.warm {
+      background: #faf0eb;
+      border-left-color: var(--warm);
+    }
+    .callout strong { color: var(--accent); }
+    .callout.warm strong { color: #b25a3a; }
+
+    figure {
+      margin: 1.75rem 0;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.75rem;
+      overflow: hidden;
+      break-inside: avoid;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    figcaption {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 0.65rem 0.35rem 0.2rem;
+      line-height: 1.45;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.92rem;
+      margin: 0;
+      background: var(--card);
+    }
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.85rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      background: #f3f4f6;
+      font-weight: 650;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #374151;
+    }
+    tr:last-child td { border-bottom: 0; }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.25rem 0 1.5rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+    }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .shot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+    @media (max-width: 700px) {
+      .shot-grid { grid-template-columns: 1fr; }
+    }
+    .shot {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background:
+        linear-gradient(160deg, #eef5f9 0%, #f7f3ef 100%);
+      min-height: 170px;
+      padding: 1.25rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      position: relative;
+      overflow: hidden;
+    }
+    .shot::before {
+      content: "";
+      position: absolute;
+      inset: 12px 12px auto 12px;
+      height: 54%;
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(42,111,151,0.18), rgba(226,149,120,0.22)),
+        repeating-linear-gradient(
+          90deg,
+          transparent,
+          transparent 18px,
+          rgba(255,255,255,0.35) 18px,
+          rgba(255,255,255,0.35) 19px
+        );
+      border: 1px solid rgba(255,255,255,0.55);
+    }
+    .shot .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      font-weight: 700;
+      position: relative;
+    }
+    .shot .title {
+      font-size: 1.05rem;
+      font-weight: 650;
+      margin-top: 0.3rem;
+      position: relative;
+    }
+    .shot .note {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+      position: relative;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin: 1.25rem 0 1.5rem;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (max-width: 700px) {
+      .kpi-row { grid-template-columns: 1fr; }
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .kpi .k {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi .v {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi .s { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .insight {
+      border-top: 1px solid var(--line);
+      padding: 1rem 0;
+    }
+    .insight:first-of-type { border-top: 0; }
+    .insight .n {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    footer.report-footer {
+      max-width: var(--wide);
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+      border-top: 1px solid var(--line);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .back-top {
+      display: inline-block;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    a { color: var(--accent); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: #f0f0f0;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+
+    @media print {
+      .topbar, .toc, .back-top { display: none !important; }
+      .layout { display: block; padding: 0; }
+      body { background: #fff; font-size: 11pt; }
+      article h2 { break-after: avoid; }
+      figure, .table-wrap, .kpi-row { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="#top">Ethiopia FI Forecast</a>
+    <span>Final Project Report · Week 11</span>
+  </div>
+
+  <header class="hero" id="top">
+    <div class="eyebrow">10 Academy · Financial Inclusion Forecasting</div>
+    <h1>Ethiopia Financial Inclusion Forecast</h1>
+    <p class="dek">
+      How Ethiopia’s digital-finance market evolved after 2021, which national events
+      shape Access and Usage, and what baseline and event-aware forecasts imply for 2025–2027.
+    </p>
+    <div class="meta">
+      <span>Prepared for policymakers &amp; partners</span>
+      <span>Enrichment · Event impact · Streamlit dashboard</span>
+      <span>August 2026</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Table of contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#executive-summary">Executive Summary</a></li>
+        <li><a href="#business-problem">Business Problem</a></li>
+        <li><a href="#objectives">Project Objectives</a></li>
+        <li><a href="#dataset">Dataset Description</a></li>
+        <li><a href="#enrichment">Data Enrichment</a></li>
+        <li><a href="#eda">Exploratory Data Analysis</a></li>
+        <li><a href="#visualizations">Key Visualizations</a></li>
+        <li><a href="#insights">Five Major Insights</a></li>
+        <li><a href="#event-methodology">Event Impact Methodology</a></li>
+        <li><a href="#association-matrix">Association Matrix</a></li>
+        <li><a href="#forecast-methodology">Forecasting Methodology</a></li>
+        <li><a href="#forecast-results">Forecast Results</a></li>
+        <li><a href="#scenarios">Scenario Analysis</a></li>
+        <li><a href="#dashboard">Dashboard Overview</a></li>
+        <li><a href="#limitations">Limitations</a></li>
+        <li><a href="#recommendations">Recommendations</a></li>
+        <li><a href="#future-work">Future Work</a></li>
+        <li><a href="#conclusion">Conclusion</a></li>
+        <li><a href="#references">References</a></li>
+      </ol>
+    </nav>
+
+    <article>
+      <h2 id="executive-summary">1. Executive Summary</h2>
+      <p class="lede">
+        Ethiopia crossed near-majority account ownership (<strong>49%</strong> in 2024) while
+        digital payment adoption—measured by the mobile-money account rate—remains a minority
+        (<strong>~9.5%</strong>). Progress since 2021 has been <em>usage-led</em>, catalysed by
+        Telebirr, Safaricom/M-Pesa, and emerging identity and interoperability rails.
+      </p>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="k">Account ownership (2024)</div>
+          <div class="v">49%</div>
+          <div class="s">From 22% in 2014 · recent deceleration</div>
+        </div>
+        <div class="kpi">
+          <div class="k">MM account rate (2024)</div>
+          <div class="v">9.5%</div>
+          <div class="s">Roughly doubled since 2021</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Base Case ownership (2027)</div>
+          <div class="v">72.7%</div>
+          <div class="s">Event-augmented · contingent on Fayda</div>
+        </div>
+      </div>
+      <p>
+        This report summarises enrichment, exploratory analysis, event–indicator modeling,
+        2025–2027 forecasting (baseline and event-augmented), three planning scenarios, and
+        an interactive Streamlit dashboard.
+      </p>
+      <div class="callout">
+        <strong>Planning message:</strong> Treat <strong>Base Case</strong> as the reference path,
+        publish Optimistic/Pessimistic as the envelope, and treat the large Access step in 2026
+        as <strong>contingent upside</strong> if Fayda digital ID converts into newly banked
+        adults—not registration counts alone.
+      </div>
+
+      <h2 id="business-problem">2. Business Problem</h2>
+      <p>
+        Ethiopia’s financial inclusion agenda (including NFIS-II) aims to expand formal Access
+        and deepen digital Usage. Since 2021 the market has been reshaped by product launches,
+        competition, digital identity, FX reform, and payment interoperability. Decision-makers
+        need a coherent evidence base that answers:
+      </p>
+      <ul>
+        <li>How fast are Access and Usage actually moving?</li>
+        <li>Which national events appear most influential?</li>
+        <li>What do transparent forecasts imply for 2025–2027 under alternative assumptions?</li>
+      </ul>
+      <p>
+        Sparse survey data (e.g., Findex every few years) and operator registration figures that
+        overstate active usage make naïve extrapolations misleading. The business need is a
+        <em>structured, auditable</em> narrative—not a black-box prediction.
+      </p>
+
+      <h2 id="objectives">3. Project Objectives</h2>
+      <ol>
+        <li>Establish a reproducible project structure and enriched analysis dataset.</li>
+        <li>Document Ethiopia’s inclusion landscape through rigorous exploratory analysis.</li>
+        <li>Model event→indicator relationships via an association matrix and historical validation.</li>
+        <li>Forecast Account Ownership and Digital Payment Usage for 2025–2027 (baseline and event-augmented).</li>
+        <li>Produce Optimistic / Base / Pessimistic scenarios with uncertainty bands.</li>
+        <li>Deliver an interactive dashboard and this stakeholder report.</li>
+      </ol>
+
+      <h2 id="dataset">4. Dataset Description</h2>
+      <p>
+        The working file is the <strong>enriched unified workbook</strong>
+        (<code>data/processed/ethiopia_fi_enriched.xlsx</code>), combining the original Ethiopia
+        FI unified data with impact links on a separate sheet into one tidy analysis frame.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Record type</th><th>Count</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Observation</td><td class="num">39</td><td>Measured indicator values over time</td></tr>
+            <tr><td>Event</td><td class="num">12</td><td>National product, policy, infra, and market shocks</td></tr>
+            <tr><td>Impact link</td><td class="num">19</td><td>Hypothesised event→indicator effects</td></tr>
+            <tr><td>Target</td><td class="num">3</td><td>Forward-looking targets (excluded from trends)</td></tr>
+            <tr><td><strong>Total</strong></td><td class="num"><strong>73</strong></td><td>Combined tidy frame used in analysis</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Observations span roughly <strong>2014–2026</strong>, with density concentrated in
+        2024–2025. Pillars include Access, Usage, Gender, and Affordability. Confidence labels
+        are high or medium (none low). Headline KPIs use national, all-gender series and filter
+        <code>record_type == "observation"</code> only.
+      </p>
+
+      <h2 id="enrichment">5. Data Enrichment Process</h2>
+      <p>
+        External enrichment (World Bank / IMF / GSMA-aligned sources plus Ethio Telecom,
+        Safaricom, NBE / EthSwitch, and reputable press) added <strong>16 records</strong>
+        without overwriting raw data: 9 observations, 2 events, and 5 impact links. Every new
+        record carries <code>source_url</code>, <code>confidence</code>,
+        <code>collection_date</code>, and <code>notes</code>.
+      </p>
+      <ul>
+        <li>Script: <code>src/data/enrich_dataset.py</code></li>
+        <li>Log: <code>data_enrichment_log.md</code></li>
+        <li>Output: <code>data/processed/ethiopia_fi_enriched.xlsx</code></li>
+      </ul>
+      <p>
+        Enrichment densified Telebirr / M-Pesa user series, interoperability metrics, Fayda
+        enrollment, and linked IMF ECF and ETHQR mandate events into the impact graph.
+      </p>
+
+      <h2 id="eda">6. Exploratory Data Analysis</h2>
+      <p>
+        Notebook <code>02_exploratory_data_analysis.ipynb</code> profiles structure (record type,
+        pillar, source type, confidence), then deep-dives Access, Usage, infrastructure, the
+        event timeline, and correlations.
+      </p>
+      <p>
+        Headline EDA findings: Access decelerated after 2021 despite mobile-money expansion;
+        Usage (registrations and P2P) surged; infrastructure (4G, Fayda) behaves like a leading
+        enabler; correlations are directionally coherent but magnitude-inflated by shared trends
+        and tiny samples.
+      </p>
+      <div class="callout warm">
+        <strong>Critical filter:</strong> Never plot <code>target</code> rows as historical
+        observations. Targets are aspirational endpoints and would distort trends and forecasts.
+      </div>
+
+      <h2 id="visualizations">7. Key Visualizations</h2>
+      <figure>
+        <img src="figures/access_ownership_trend.png" alt="Account ownership historical trend" loading="lazy" />
+        <figcaption>Figure 1. Account ownership rose from 22% (2014) to 49% (2024), with clear recent deceleration.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/usage_registered_users_trend.png" alt="Mobile money registered users" loading="lazy" />
+        <figcaption>Figure 2. Telebirr and M-Pesa registered-user growth — rapid Usage scale-up after 2022–2023.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/event_timeline.png" alt="Event timeline 2021-2025" loading="lazy" />
+        <figcaption>Figure 3. Event timeline: Telebirr → competition → identity / interoperability consolidation.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/association_matrix_heatmap.png" alt="Event indicator association matrix heatmap" loading="lazy" />
+        <figcaption>Figure 4. Signed event→indicator association matrix (high = ±3).</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/forecast_own_baseline_vs_events.png" alt="Baseline vs event-augmented ownership forecast" loading="lazy" />
+        <figcaption>Figure 5. Account ownership: baseline vs event-augmented forecast (2025–2027).</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/forecast_mm_baseline_vs_events.png" alt="Baseline vs event-augmented MM usage forecast" loading="lazy" />
+        <figcaption>Figure 6. Digital payment usage (MM account rate): baseline vs event-augmented forecast.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/scenario_account_ownership.png" alt="Ownership scenario fan chart" loading="lazy" />
+        <figcaption>Figure 7. Optimistic / Base / Pessimistic scenario fan for account ownership.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/scenario_digital_payment_usage.png" alt="Usage scenarios" loading="lazy" />
+        <figcaption>Figure 8. Digital payment usage scenario comparison.</figcaption>
+      </figure>
+
+      <h2 id="insights">8. Five Major Insights</h2>
+      <div class="insight">
+        <div class="n">Insight 01</div>
+        <p><strong>Usage-led, not Access-led.</strong> Ownership edged ~46%→49% (2021–2024) while M-Pesa users grew ~5× and P2P volumes jumped sharply—model the pillars separately.</p>
+      </div>
+      <div class="insight">
+        <div class="n">Insight 02</div>
+        <p><strong>A market built by catalytic events.</strong> Telebirr, M-Pesa, and Fayda dominate impact breadth; product launches and infrastructure outrank pure policy links.</p>
+      </div>
+      <div class="insight">
+        <div class="n">Insight 03</div>
+        <p><strong>Registrations overstate inclusion.</strong> Active usage sits below registered counts; prefer activity-based metrics for decision KPIs.</p>
+      </div>
+      <div class="insight">
+        <div class="n">Insight 04</div>
+        <p><strong>Infrastructure leads outcomes.</strong> 4G and Fayda are the strongest candidate leading indicators, with long lags (12–24 months).</p>
+      </div>
+      <div class="insight">
+        <div class="n">Insight 05</div>
+        <p><strong>Equity data is thin.</strong> The gender gap narrowed slightly, but urban/rural splits are largely missing—keep forecasts national for now.</p>
+      </div>
+
+      <h2 id="event-methodology">9. Event Impact Modeling Methodology</h2>
+      <p>
+        Notebook <code>03_event_impact_modeling.ipynb</code> joins <code>impact_link</code>
+        records to parent events via <code>parent_id</code>. Each link carries direction,
+        ordinal magnitude, lag (months), evidence basis, and confidence.
+      </p>
+      <p>
+        Magnitudes map to scores (high&nbsp;=&nbsp;3, medium&nbsp;=&nbsp;2, low&nbsp;=&nbsp;1),
+        signed by direction, then pivoted into an event × indicator matrix. Missing pairs are
+        zero (“no modelled link”). Historical validation of Telebirr, Safaricom, and M-Pesa
+        confirmed <strong>directional</strong> agreement where testable, but Access magnitudes
+        (e.g., Telebirr → +15&nbsp;pp ownership) were not borne out by Findex (+3&nbsp;pp).
+      </p>
+      <h3>Residual future impacts used in forecasting</h3>
+      <p>
+        Effects already reflected in 2021–2024 history (Telebirr, M-Pesa) are <em>not</em>
+        re-applied. Residual pipeline effects with onset after 2024 are Fayda
+        (+10&nbsp;pp ownership, +8&nbsp;pp MM accounts in 2026) and IMF ECF
+        (+3&nbsp;pp ownership in 2026), after calendar lag adjustment.
+      </p>
+
+      <h2 id="association-matrix">10. Event–Indicator Association Matrix</h2>
+      <p>
+        The matrix encodes expected influence. Telebirr, M-Pesa, and Fayda each touch three
+        indicators. <code>USG_P2P_COUNT</code> is the most connected outcome (four events).
+        Strongest positive cells (+3) include Telebirr→ownership / users / P2P and
+        M-Pesa→users. The only negative cells are beneficial reductions (data cost; gender gap).
+      </p>
+      <div class="callout">
+        <strong>Interpretation:</strong> The matrix is a transparent prior for forecasting—not
+        a causal estimate. Residual future impacts for 2025–2027 are primarily Fayda and IMF
+        (24-month lags maturing in 2026).
+      </div>
+
+      <h2 id="forecast-methodology">11. Forecasting Methodology</h2>
+      <p>
+        Notebook <code>04_forecasting.ipynb</code> forecasts two targets with methods suited
+        to sparse annual series:
+      </p>
+      <ul>
+        <li><strong>Baseline:</strong> linear trend (chosen over quadratic / exponential after checking extrapolation plausibility).</li>
+        <li><strong>Event-augmented:</strong> baseline + residual association-matrix uplifts that mature after 2024 (avoids double-counting Telebirr / M-Pesa already in history).</li>
+        <li><strong>Scenarios:</strong> vary trend slope and event scale / timing (early / on-schedule / delayed).</li>
+        <li><strong>Uncertainty:</strong> OLS prediction intervals where degrees of freedom allow (ownership); scenario envelope for both indicators.</li>
+      </ul>
+
+      <h2 id="forecast-results">12. Forecast Results for 2025–2027</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Indicator</th>
+              <th>2024 actual</th>
+              <th>Path</th>
+              <th>2025</th>
+              <th>2026</th>
+              <th>2027</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td rowspan="2">Account Ownership (%)</td>
+              <td rowspan="2" class="num">49.0</td>
+              <td>Baseline</td>
+              <td class="num">54.2</td><td class="num">56.9</td><td class="num">59.7</td>
+            </tr>
+            <tr>
+              <td>Event-augmented</td>
+              <td class="num">54.2</td><td class="num">69.9</td><td class="num">72.7</td>
+            </tr>
+            <tr>
+              <td rowspan="2">Digital Payment Usage / MM account rate (%)</td>
+              <td rowspan="2" class="num">9.45</td>
+              <td>Baseline</td>
+              <td class="num">11.0</td><td class="num">12.6</td><td class="num">14.2</td>
+            </tr>
+            <tr>
+              <td>Event-augmented</td>
+              <td class="num">11.0</td><td class="num">20.6</td><td class="num">22.2</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Paths coincide in 2025; divergence starts in <strong>2026</strong> when Fayda and IMF
+        residual effects are assumed to land. Even under event augmentation, mobile-money
+        accounts remain a minority of adults by 2027.
+      </p>
+      <figure>
+        <img src="figures/uncertainty_account_ownership.png" alt="Ownership forecast with uncertainty band" loading="lazy" />
+        <figcaption>Figure 9. Ownership Base Case with Optimistic–Pessimistic uncertainty band.</figcaption>
+      </figure>
+
+      <h2 id="scenarios">13. Scenario Analysis (Optimistic, Base, Pessimistic)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Scenario</th>
+              <th>Trend assumption</th>
+              <th>Event scale / timing</th>
+              <th>Ownership 2027</th>
+              <th>Usage 2027</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Optimistic</td>
+              <td>Baseline slope × 1.25</td>
+              <td>1.25×; 50% in 2025, full from 2026</td>
+              <td class="num">78.6%</td>
+              <td class="num">25.4%</td>
+            </tr>
+            <tr>
+              <td>Base Case</td>
+              <td>Historical linear + residual events</td>
+              <td>1.0× on schedule (2026)</td>
+              <td class="num">72.7%</td>
+              <td class="num">22.2%</td>
+            </tr>
+            <tr>
+              <td>Pessimistic</td>
+              <td>Slow recent Access; half MM slope</td>
+              <td>0.40× delayed to 2027</td>
+              <td class="num">57.2%</td>
+              <td class="num">15.0%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Most realistic planning stance:</strong> Base Case as reference; Access 2027
+        planning range between Pessimistic and Base (the +13&nbsp;pp 2026 step is contingent);
+        Usage nearer Base given stronger recent digital growth.
+      </p>
+
+      <h2 id="dashboard">14. Dashboard Overview</h2>
+      <p>
+        Launch from the project root with <code>streamlit run dashboard/app.py</code>
+        (typically <code>http://localhost:8501</code>). The app provides Overview, Historical
+        Trends, Forecasts, Scenario Analysis, CSV downloads, and an About page documenting
+        methods and limitations.
+      </p>
+      <div class="shot-grid">
+        <div class="shot">
+          <div class="label">Dashboard · Overview</div>
+          <div class="title">KPI cards &amp; executive charts</div>
+          <div class="note">Ownership, Usage, events, and pillar distributions at a glance</div>
+        </div>
+        <div class="shot">
+          <div class="label">Dashboard · Trends</div>
+          <div class="title">Interactive time series</div>
+          <div class="note">Year filter, event markers, multi-indicator compare, Plotly zoom</div>
+        </div>
+        <div class="shot">
+          <div class="label">Dashboard · Forecasts</div>
+          <div class="title">Baseline vs event-augmented</div>
+          <div class="note">Confidence bands and 2025–2027 summary cards</div>
+        </div>
+        <div class="shot">
+          <div class="label">Dashboard · Scenarios</div>
+          <div class="title">Optimistic / Base / Pessimistic</div>
+          <div class="note">Selector updates charts, growth rates, and policy notes</div>
+        </div>
+      </div>
+      <p>
+        <em>UI panels above are illustrative placeholders for live screenshots.</em>
+        Capture the running Streamlit app and replace these blocks when packaging for external stakeholders.
+        Downloads (every page): forecast table CSV, enriched dataset CSV, and key metrics CSV.
+      </p>
+
+      <h2 id="limitations">15. Limitations</h2>
+      <ul>
+        <li><strong>Sparse history:</strong> many indicators have 1–4 annual points; classical intervals are wide or undefined.</li>
+        <li><strong>Shared-trend confounding:</strong> near-perfect correlations do not imply causation.</li>
+        <li><strong>Event magnitudes are expert / literature priors</strong>, not fitted causal effects; Access estimates can overshoot.</li>
+        <li><strong>Registration bias:</strong> operator user counts inflate unique active inclusion.</li>
+        <li><strong>National-only:</strong> limited gender / regional resolution for equity targeting.</li>
+        <li><strong>No macro covariates</strong> in the forecasting stage beyond encoded events.</li>
+      </ul>
+
+      <h2 id="recommendations">16. Recommendations</h2>
+      <ol>
+        <li>Use <strong>Base Case</strong> for central planning; publish Optimistic / Pessimistic as the decision envelope.</li>
+        <li>Judge success on <strong>active, unique inclusion</strong>—not registrations alone.</li>
+        <li>Prioritise <strong>Fayda eKYC</strong>, interoperability (ETHQR / EthioPay), and last-mile Access for the unbanked.</li>
+        <li>Invest in denser, disaggregated data (annual Findex-like metrics; gender / urban–rural).</li>
+        <li>Revisit association-matrix magnitudes with quasi-experimental evaluation as more post-event data arrive.</li>
+      </ol>
+
+      <h2 id="future-work">17. Future Work</h2>
+      <ul>
+        <li>Replace dashboard UI placeholders in this report with captured screenshots.</li>
+        <li>Empirical impact estimation (difference-in-differences / synthetic control) around major events.</li>
+        <li>Saturation (logistic) Access models once longer series exist.</li>
+        <li>Deploy the dashboard (cloud or internal hosting) with scheduled data refresh.</li>
+        <li>CI/CD for tests, linting, and notebook smoke checks.</li>
+      </ul>
+
+      <h2 id="conclusion">18. Conclusion</h2>
+      <p>
+        Ethiopia’s digital-finance market was effectively built in five years by a short
+        sequence of catalytic events. Inclusion progress is real but uneven: Usage is racing
+        ahead of Access. Transparent linear baselines, residual event augmentation, and
+        scenario envelopes give policymakers a usable 2025–2027 planning frame—provided the
+        Access upside is understood as conditional on infrastructure and identity translating
+        into newly banked adults.
+      </p>
+      <div class="callout">
+        <strong>Bottom line:</strong> Deepen digital Usage, target Access via Fayda and
+        interoperability, and report ranges—not single-point certainty—especially beyond 2025.
+      </div>
+      <a class="back-top" href="#top">↑ Back to top</a>
+
+      <h2 id="references">19. References</h2>
+      <ol>
+        <li>World Bank Global Findex Database — account ownership and related inclusion metrics.</li>
+        <li>National Bank of Ethiopia — NFIS and regulatory initiatives (including QR interoperability).</li>
+        <li>Ethio Telecom — annual and LEAD strategy performance reports (Telebirr).</li>
+        <li>Safaricom Ethiopia — commercial launch and M-Pesa subscriber / quarterly disclosures.</li>
+        <li>IMF — Ethiopia Extended Credit Facility and related programme documentation.</li>
+        <li>GSMA — State of the Industry reports on mobile money.</li>
+        <li>EthSwitch / NIDP (Fayda) — interoperability and digital-ID enrolment reporting (via official and reputable secondary sources).</li>
+        <li>Project artifacts: <code>data_enrichment_log.md</code>; notebooks <code>01</code>–<code>04</code>; <code>dashboard/app.py</code>; CSVs and figures under <code>reports/</code>; this file <code>reports/final_report.html</code>.</li>
+      </ol>
+    </article>
+  </div>
+
+  <footer class="report-footer">
+    <p>
+      Ethiopia Financial Inclusion Forecast · Final Project Report · 10 Academy Week 11<br />
+      File: <code>reports/final_report.html</code> · Open locally in any modern browser
+      (figures load from <code>reports/figures/</code>). No CDN or external scripts required.
+    </p>
+  </footer>
+</body>
+</html>

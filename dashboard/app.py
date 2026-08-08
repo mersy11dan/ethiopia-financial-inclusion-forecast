@@ -1,9 +1,9 @@
 """
 Ethiopia Financial Inclusion Forecasting — Streamlit Dashboard
 
-Overview, Historical Trends, Forecasts, and Scenario Analysis pages with cached
-data loading, sidebar navigation, KPI/summary cards, interactive Plotly charts,
-and CSV download exports. About remains a placeholder.
+Overview, Historical Trends, Forecasts, Scenario Analysis, and About pages with
+cached data loading, sidebar navigation, KPI/summary cards, interactive Plotly
+charts, and CSV download exports.
 """
 
 from __future__ import annotations
@@ -979,6 +979,9 @@ def sidebar() -> str:
             """
             **Data source**  
             `data/processed/ethiopia_fi_enriched.xlsx`
+
+            **Stakeholder report**  
+            `reports/final_report.html`
             """
         )
         st.caption("Week 11 · Financial Inclusion Forecasting")
@@ -998,16 +1001,6 @@ def render_footer() -> None:
         </div>
         """,
         unsafe_allow_html=True,
-    )
-
-
-def _placeholder(title: str, description: str) -> None:
-    """Shared layout for unfinished pages (no charts yet)."""
-    st.header(title)
-    st.info(description)
-    st.markdown(
-        "_This page is a structural placeholder. "
-        "Charts and interactive content will be added in a later step._"
     )
 
 
@@ -1948,11 +1941,82 @@ def scenario_page(df: pd.DataFrame) -> None:
 
 
 def about_page() -> None:
-    """About — project purpose and methodology notes (placeholder)."""
-    _placeholder(
-        "About",
-        "Project background, data sources, forecasting methodology, and "
-        "limitations. Full documentation will appear on this page.",
+    """About — purpose, methods, sources, and limitations."""
+    st.header("About")
+    st.markdown(
+        """
+This dashboard supports Ethiopia’s financial-inclusion planning with transparent
+historical trends, event-aware forecasts for **2025–2027**, and three planning
+scenarios (Optimistic / Base / Pessimistic).
+"""
+    )
+
+    st.subheader("What this project covers")
+    st.markdown(
+        """
+1. **Enrichment** — curated observations, events, and impact links (raw files untouched)
+2. **EDA** — Access, Usage, infrastructure, and event-timeline exploration
+3. **Event impact** — signed association matrix + historical validation
+4. **Forecasting** — linear baseline + residual event uplifts (Fayda, IMF)
+5. **Scenarios** — Optimistic / Base / Pessimistic envelopes for decision support
+"""
+    )
+
+    st.subheader("Primary forecast targets")
+    st.markdown(
+        """
+| Indicator | Definition used here |
+|---|---|
+| Account Ownership Rate | Share of adults with an account (`ACC_OWNERSHIP`) |
+| Digital Payment Usage | Mobile-money account rate (`ACC_MM_ACCOUNT`) |
+"""
+    )
+
+    st.subheader("Method snapshot")
+    st.markdown(
+        """
+- **Baseline:** linear trend on national, all-gender observations  
+- **Event-augmented:** baseline + residual matrix uplifts that mature after 2024  
+  (avoids double-counting Telebirr / M-Pesa already visible in history)  
+- **Uncertainty:** OLS intervals where degrees of freedom allow; otherwise the
+  Optimistic–Pessimistic scenario envelope  
+- **Planning stance:** use **Base** as the reference path; report Optimistic /
+  Pessimistic as the decision envelope
+"""
+    )
+
+    col_a, col_b = st.columns(2)
+    with col_a:
+        st.subheader("Key artefacts")
+        st.markdown(
+            """
+- Enriched data: `data/processed/ethiopia_fi_enriched.xlsx`
+- Enrichment log: `data_enrichment_log.md`
+- Notebooks: `notebooks/01`–`04`
+- Forecast CSVs: `reports/*.csv`
+- Stakeholder report: `reports/final_report.html`
+"""
+        )
+    with col_b:
+        st.subheader("Limitations")
+        st.markdown(
+            """
+- Sparse annual series (wide intervals)
+- Association magnitudes are expert/literature priors, not causal estimates
+- Operator registrations can overstate active usage
+- National aggregates only (limited equity disaggregation)
+- Access upside in 2026 is **contingent** on Fayda converting into newly banked adults
+"""
+        )
+
+    st.subheader("How to read the Full Report")
+    st.info(
+        "Open `reports/final_report.html` in a browser for the complete Medium-style "
+        "stakeholder write-up (executive summary through references)."
+    )
+    st.caption(
+        "10 Academy · Week 11 Financial Inclusion Forecasting · "
+        "Built with Streamlit, Plotly, pandas, and statsmodels."
     )
 
 

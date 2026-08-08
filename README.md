@@ -26,6 +26,10 @@ This project builds a reproducible pipeline to:
 
 The goal is to support data-driven decisions with transparent methods, clear limitations, and stakeholder-ready visuals.
 
+**Stakeholder report**
+
+Open [`reports/final_report.html`](reports/final_report.html) in a browser for the full Medium-style write-up (executive summary through references). Charts load from `reports/figures/` — no internet connection required.
+
 ---
 
 ## 2. Dashboard Features
@@ -37,7 +41,7 @@ The Streamlit app (`dashboard/app.py`) currently provides:
 - **Forecasts** — Baseline vs event-augmented paths, confidence bands, summary cards, and forecast tables
 - **Scenario Analysis** — Optimistic / Base / Pessimistic selector with dynamic charts, growth rates, and policy notes
 - **Downloads** — CSV exports for the forecast table, enriched dataset, and key dashboard metrics
-- **About** — Placeholder for project documentation (to be expanded)
+- **About** — Methodology, forecast targets, key artefacts, and limitations
 
 Charts use **Plotly** (interactive zoom, hover, legends). Data is loaded with Streamlit caching for fast reruns.
 
@@ -187,7 +191,7 @@ Interactive planning scenarios:
 
 ### About
 
-Placeholder page for methodology, data sources, and limitations. Expand this page as documentation matures.
+Methodology snapshot, primary forecast targets, key artefacts, and limitations. Points to `reports/final_report.html` for the full stakeholder report.
 
 ---
 
@@ -251,7 +255,8 @@ ethiopia-financial-inclusion-forecast/
 │   └── app.py               # Streamlit application
 ├── models/                  # Model artifacts (reserved)
 ├── reports/
-│   ├── figures/             # Saved charts from notebooks
+│   ├── final_report.html    # Stakeholder HTML report (open in browser)
+│   ├── figures/             # Saved charts from notebooks (used by the report)
 │   ├── baseline_forecast_summary.csv
 │   ├── event_augmented_forecast_comparison.csv
 │   ├── forecast_uncertainty_bounds.csv
@@ -268,7 +273,7 @@ ethiopia-financial-inclusion-forecast/
 
 ## 12. Future Improvements
 
-- Complete the **About** page with full methodology, sources, and limitations
+- Capture live dashboard screenshots into `final_report.html`
 - Add authentication / role-based views for internal stakeholders
 - Wire live refresh of forecast CSVs from a scheduled pipeline
 - Expand disaggregation (gender, urban/rural) when data densifies

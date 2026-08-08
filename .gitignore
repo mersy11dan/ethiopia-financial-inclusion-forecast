@@ -81,14 +81,21 @@ data/external/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 !data/external/.gitkeep
+# Small enriched workbook required by dashboard + report
+!data/processed/ethiopia_fi_enriched.xlsx
 
 # Trained models
 models/*
 !models/.gitkeep
 
-# Reports / generated figures
+# Reports / generated figures (track PNGs so the HTML report renders remotely)
 reports/figures/*
 !reports/figures/.gitkeep
+!reports/figures/*.png
+
+# Local scratch / scratchpads
+_proto2.py
+_*.tmp.py
 
 # Logs
 *.log
